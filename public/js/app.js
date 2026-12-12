@@ -60,7 +60,7 @@
     const { nights, prices, names } = await api(`/api/availability?unit=${S.unit.id}&from=${S.cfg.today}&to=${addDays(S.cfg.today, 400)}`);
     S.avail = nights;
     S.prices = prices || {};
-    S.names = names || {}; // nama pemasar per malam, hanya ada di mode tanpa harga
+    S.names = names || {}; // nama PJ per malam, hanya ada di mode tanpa harga
   }
 
   async function init() {
@@ -81,8 +81,8 @@
     await setupMarketer();
   }
 
-  // ---------- Pemasar ----------
-  // Dua cara: tautan pribadi (/?p=kode) yang mengunci pemasar, atau pilihan di form (mode tanpa harga).
+  // ---------- PJ ----------
+  // Dua cara: tautan pribadi (/?p=kode) yang mengunci PJ, atau pilihan di form (mode tanpa harga).
   async function setupMarketer() {
     const code = new URLSearchParams(location.search).get('p');
     if (code) {
@@ -90,7 +90,7 @@
         const { marketer } = await api(`/api/marketer/${encodeURIComponent(code)}`);
         S.marketer = { ...marketer, code };
       } catch {
-        toast('Tautan pemasar tidak dikenal. Hubungi admin untuk tautan yang benar.', true);
+        toast('Tautan PJ tidak dikenal. Hubungi admin untuk tautan yang benar.', true);
       }
     }
     const field = $('#mk-field');
@@ -102,7 +102,7 @@
       $('#mk-fixed').textContent = S.marketer.name;
     } else if (S.cfg.marketers.length) {
       field.hidden = false;
-      sel.replaceChildren(el('option', { value: '', text: 'Pilih pemasar' }), ...S.cfg.marketers.map((m) => el('option', { value: String(m.id), text: m.name })));
+      sel.replaceChildren(el('option', { value: '', text: 'Pilih PJ' }), ...S.cfg.marketers.map((m) => el('option', { value: String(m.id), text: m.name })));
       try {
         const saved = localStorage.getItem('gh_marketer');
         if (saved && S.cfg.marketers.some((m) => String(m.id) === saved)) sel.value = saved;
@@ -128,7 +128,7 @@
     } else {
       const more = unit.max_capacity - unit.base_capacity;
       $('#h-price').textContent = `Untuk ${unit.base_capacity} orang${more > 0 ? `, bisa ditambah sampai ${more} orang dengan extra bed` : ''}.`;
-      $('#cal-note').textContent = 'Nama di bawah tanggal adalah pemasar yang sudah mengambil tanggal itu. Ketuk tanggalnya untuk melihat keterangan.';
+      $('#cal-note').textContent = 'Nama di bawah tanggal adalah PJ yang sudah mengambil tanggal itu. Ketuk tanggalnya untuk melihat keterangan.';
     }
 
     const rooms = $('#rooms');
@@ -226,10 +226,10 @@
       const asCheckout = S.ci && !S.co && d > S.ci && d <= limit;
       const price = S.cfg.show_prices && !past && !st ? S.prices[d] : null;
       if (price) label += `, ${rupiah(price)} per malam`;
-      // Mode tanpa harga: tanggal terboking menampilkan nama pemasar, dan bisa diketuk untuk melihat keterangannya.
+      // Mode tanpa harga: tanggal terboking menampilkan nama PJ, dan bisa diketuk untuk melihat keterangannya.
       const who = !past && (st === 'booked' || st === 'pending') ? S.names[d] : null;
       const peekable = !!who && !asCheckout;
-      if (who) { label += `, pemasar ${who}`; cls.push('named'); }
+      if (who) { label += `, PJ ${who}`; cls.push('named'); }
       const disabled = past || (st && !asCheckout && !peekable);
       cells.push(el('button', {
         type: 'button', class: cls.join(' '), disabled, 'aria-label': label,
@@ -243,7 +243,7 @@
   }
 
   function peek(d, st, who) {
-    toast(`${fmt(d)}: ${st === 'booked' ? 'sudah terisi' : 'menunggu konfirmasi'}. Pemasar: ${who}.`);
+    toast(`${fmt(d)}: ${st === 'booked' ? 'sudah terisi' : 'menunggu konfirmasi'}. PJ: ${who}.`);
   }
 
   function startAt(d) {
@@ -376,7 +376,7 @@
     $('#g-minus').addEventListener('click', () => { if (S.guests > 1) { S.guests--; renderBreakdown(); } });
     $('#f-total').addEventListener('input', updateManualDp);
     try {
-      // Di mode pemasar, nama dan nomor adalah milik tamu yang berbeda tiap booking, jadi tidak diisi otomatis.
+      // Di mode PJ, nama dan nomor adalah milik tamu yang berbeda tiap booking, jadi tidak diisi otomatis.
       if (S.cfg.show_prices) {
         $('#f-name').value = localStorage.getItem('gh_name') || '';
         $('#f-phone').value = localStorage.getItem('gh_phone') || '';
@@ -397,7 +397,7 @@
       }
       if (S.marketer) payload.marketer_code = S.marketer.code;
       else if (!$('#mk-field').hidden) {
-        if (!$('#f-marketer').value) { toast('Pilih pemasar.', true); $('#f-marketer').focus(); return; }
+        if (!$('#f-marketer').value) { toast('Pilih PJ.', true); $('#f-marketer').focus(); return; }
         payload.marketer_id = Number($('#f-marketer').value);
         try { localStorage.setItem('gh_marketer', $('#f-marketer').value); } catch { /* abaikan */ }
       }
@@ -460,7 +460,7 @@
     wrap.append(
       el('p', { style: 'margin-top:.8rem' },
         `${b.name}, ${b.nights} malam, ${b.guests} orang.`, el('br'),
-        ...(b.marketer ? [`Pemasar: ${b.marketer}`, el('br')] : []),
+        ...(b.marketer ? [`PJ: ${b.marketer}`, el('br')] : []),
         `Check-in ${fmt(b.check_in)}`, el('br'),
         `Check-out ${fmt(b.check_out)}`, el('br'),
         `Total ${rupiah(b.total)}`

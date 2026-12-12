@@ -112,16 +112,16 @@ function manualTotal(v) {
 }
 
 /**
- * Cari pemasar dari id atau kode tautan pribadi. Wajib diisi bila harga disembunyikan dan sudah ada pemasar aktif.
+ * Cari PJ dari id atau kode tautan pribadi. Wajib diisi bila harga disembunyikan dan sudah ada PJ aktif.
  * Mengembalikan { id, name } atau null.
  */
 function resolveMarketer(b, s, { required = true } = {}) {
   let row = null;
   if (b.marketer_code) row = db.prepare('SELECT * FROM marketers WHERE code = ? AND active = 1').get(String(b.marketer_code).toLowerCase());
   else if (b.marketer_id) row = db.prepare('SELECT * FROM marketers WHERE id = ? AND active = 1').get(Number(b.marketer_id));
-  if ((b.marketer_code || b.marketer_id) && !row) throw new HttpError(400, 'Pemasar tidak ditemukan atau sudah dinonaktifkan.');
+  if ((b.marketer_code || b.marketer_id) && !row) throw new HttpError(400, 'PJ tidak ditemukan atau sudah dinonaktifkan.');
   if (!row && required && !showPrices(s) && db.prepare('SELECT 1 FROM marketers WHERE active = 1').get())
-    throw new HttpError(400, 'Pilih pemasar.');
+    throw new HttpError(400, 'Pilih PJ.');
   return row ? { id: row.id, name: row.name } : null;
 }
 
@@ -165,7 +165,7 @@ function publicBooking(b, s, { withPayment = false } = {}) {
   };
 }
 
-/** Penerima WA konfirmasi: [{ to, asMarketer }]. Bawaan: pemasar saja; 'both' = pemasar dan tamu. Tanpa nomor pemasar, jatuh ke tamu. */
+/** Penerima WA konfirmasi: [{ to, asMarketer }]. Bawaan: PJ saja; 'both' = PJ dan tamu. Tanpa nomor PJ, jatuh ke tamu. */
 function confirmTargets(b, s) {
   const mk = b.marketer_id ? db.prepare('SELECT phone FROM marketers WHERE id = ?').get(b.marketer_id) : null;
   const mkPhone = mk?.phone ? normalizePhone(mk.phone) : null;
@@ -175,7 +175,7 @@ function confirmTargets(b, s) {
   return out;
 }
 
-// ---------- Komisi pemasar & tindak lanjut ----------
+// ---------- Komisi PJ & tindak lanjut ----------
 const commissionPct = (s) => Math.max(0, Math.min(100, Number(s.commission_percent ?? 10) || 0));
 const commissionOf = (b, s) => Math.round((b.total * commissionPct(s)) / 100);
 
@@ -236,7 +236,11 @@ const paidOf = (id) => db.prepare('SELECT COALESCE(SUM(amount),0) n FROM payment
 function adminBooking(b, s, base, unitsById) {
   const kind = { pending: 'reminder', approved: 'approved', rejected: 'rejected', cancelled: 'cancelled' }[b.status];
   const t = confirmTargets(b, s)[0];
-  const text = t ? guestMsg(kind, b, s, base, b.reject_reason, t.asMarketer) : '';
+  // Nilai DP yang sudah dibayarkan ikut ditulis di pesan (untuk booking batal/ditolak: jumlah sebelum pengembalian).
+  const refunded = db.prepare('SELECT COALESCE(-SUM(amount),0) n FROM payments WHERE booking_id = ? AND amount < 0').get(b.id).n;
+  const net = paidOf(b.id);
+  const paid_amount = b.status === 'approved' || b.status === 'pending' ? net : net + refunded;
+  const text = t ? guestMsg(kind, { ...b, paid_amount, refund_amount: refunded }, s, base, b.reject_reason, t.asMarketer) : '';
   return {
     ...b,
     commission: b.marketer_id && commissionPct(s) > 0 ? b.commission_paid_amount ?? commissionOf(b, s) : null,
@@ -275,7 +279,7 @@ app.get('/api/config', (req, res) => {
   const showP = showPrices(s);
   res.json({
     show_prices: showP,
-    // Pemasar hanya ditampilkan di mode tanpa harga (mode untuk pemasar).
+    // PJ hanya ditampilkan di mode tanpa harga (mode untuk PJ).
     marketers: showP ? [] : db.prepare('SELECT id, name FROM marketers WHERE active = 1 ORDER BY name COLLATE NOCASE').all(),
     today: todayStr(),
     name: s.property_name,
@@ -298,11 +302,11 @@ app.get('/api/config', (req, res) => {
   });
 });
 
-// Data pemasar dari tautan pribadi (/?p=kode).
+// Data PJ dari tautan pribadi (/?p=kode).
 app.get('/api/marketer/:code', (req, res) => {
   if (!allow('mk:' + req.ip, 60, 60e3)) throw new HttpError(429, 'Terlalu banyak permintaan.');
   const row = db.prepare('SELECT id, name FROM marketers WHERE code = ? AND active = 1').get(String(req.params.code).toLowerCase());
-  if (!row) throw new HttpError(404, 'Tautan pemasar tidak dikenal.');
+  if (!row) throw new HttpError(404, 'Tautan PJ tidak dikenal.');
   res.json({ marketer: row });
 });
 
@@ -341,7 +345,7 @@ app.get('/api/availability', (req, res) => {
   const unit = getUnit(unitId);
   if (showPrices(s)) return res.json({ unit_id: unitId, nights: out, prices: unit ? priceMap(unit, from, to, s) : {} });
 
-  // Mode tanpa harga: tampilkan nama pemasar pada malam yang sudah terboking (yang sudah diterima menang atas yang menunggu).
+  // Mode tanpa harga: tampilkan nama PJ pada malam yang sudah terboking (yang sudah diterima menang atas yang menunggu).
   const names = {};
   for (const b of c.bookings) {
     if (!b.marketer_name) continue;
@@ -355,7 +359,7 @@ app.get('/api/availability', (req, res) => {
 app.post('/api/bookings', (req, res) => {
   const s = getSettings();
   const showP = showPrices(s);
-  // Pemasar bisa membuat banyak booking dari satu jaringan, jadi batasnya lebih longgar di mode tanpa harga.
+  // PJ bisa membuat banyak booking dari satu jaringan, jadi batasnya lebih longgar di mode tanpa harga.
   if (!allow('book:' + req.ip, showP ? 6 : 30, 3600e3)) throw new HttpError(429, 'Terlalu banyak permintaan. Coba lagi nanti.');
   const b = req.body || {};
   if (b.website) return res.json({ ok: true }); // honeypot untuk bot
@@ -482,7 +486,7 @@ admin.get('/inbox', (req, res) => {
 admin.post('/bookings/:id/commission-paid', (req, res) => {
   const s = getSettings();
   const b = getBooking(Number(req.params.id));
-  if (!b || !b.marketer_id) throw new HttpError(404, 'Booking pemasar tidak ditemukan.');
+  if (!b || !b.marketer_id) throw new HttpError(404, 'Booking PJ tidak ditemukan.');
   if (b.status !== 'approved') throw new HttpError(409, 'Komisi hanya untuk booking yang diterima.');
   if (b.check_out > todayStr()) throw new HttpError(409, 'Tamu belum selesai menginap. Komisi dibayar setelah check-out.');
   if (b.commission_paid_at) throw new HttpError(409, 'Komisi ini sudah ditandai dibayar.');
@@ -526,12 +530,12 @@ admin.patch('/bookings/:id', (req, res) => {
     if (x.marketer_id === '' || x.marketer_id === null) { mId = null; mName = ''; }
     else {
       const m = db.prepare('SELECT id, name FROM marketers WHERE id = ?').get(Number(x.marketer_id));
-      if (!m) throw new HttpError(400, 'Pemasar tidak ditemukan.');
+      if (!m) throw new HttpError(400, 'PJ tidak ditemukan.');
       mId = m.id; mName = m.name;
     }
   }
   if (b.commission_paid_at && (mId !== b.marketer_id || total !== b.total))
-    throw new HttpError(409, 'Komisi booking ini sudah ditandai dibayar, jadi pemasar dan total tidak bisa diubah.');
+    throw new HttpError(409, 'Komisi booking ini sudah ditandai dibayar, jadi PJ dan total tidak bisa diubah.');
 
   tx(() => {
     db.prepare('UPDATE bookings SET name=?, phone=?, guests=?, total=?, dp_amount=?, note=?, marketer_id=?, marketer_name=? WHERE id=?')
@@ -667,7 +671,8 @@ admin.get('/cashbook', (req, res) => {
       title: p.amount >= 0
         ? `Pembayaran ${p.booking_code} (${p.guest_name})`
         : `Pengembalian dana ${p.booking_code} (${p.guest_name})`,
-      subtitle: [p.marketer_name ? `Pemasar: ${p.marketer_name}` : '', p.note].filter(Boolean).join(' • '),
+      subtitle: [p.marketer_name ? `PJ: ${p.marketer_name}` : '', p.note].filter(Boolean).join(' • '),
+      note: p.note, // catatan asli (subtitle hanya untuk tampilan)
       editable: true,
     });
   }
@@ -704,17 +709,18 @@ admin.get('/cashbook', (req, res) => {
       created_at: e.created_at,
       type: 'out',
       amount: e.amount,
-      title: e.kind === 'marketer_share' ? 'Bagian pemasar (DP hangus)' : 'Pengeluaran',
+      title: e.kind === 'marketer_share' ? 'Bagian PJ (DP hangus)' : 'Pengeluaran',
       subtitle: [
-        e.marketer_name ? `Pemasar: ${e.marketer_name}` : '',
+        e.marketer_name ? `PJ: ${e.marketer_name}` : '',
         e.booking_code ? `${e.booking_code} (${e.booking_name})` : '',
         e.note,
       ].filter(Boolean).join(' • '),
+      note: e.note,
       editable: true,
     });
   }
 
-  // 4. Komisi pemasar yang sudah dibayar
+  // 4. Komisi PJ yang sudah dibayar
   const comms = db.prepare(`
     SELECT id, code, name, marketer_name, commission_paid_at, commission_paid_amount
     FROM bookings
@@ -729,7 +735,7 @@ admin.get('/cashbook', (req, res) => {
       created_at: c.commission_paid_at,
       type: 'out',
       amount: c.commission_paid_amount,
-      title: `Komisi pemasar: ${c.marketer_name}`,
+      title: `Komisi PJ: ${c.marketer_name}`,
       subtitle: `Booking ${c.code} (${c.name})`,
       editable: false,
     });
@@ -787,7 +793,7 @@ admin.post('/bookings/:id/extend', (req, res) => {
   res.json({ hold_until: out });
 });
 
-/** Uang yang ditahan dari booking batal/ditolak (DP hangus) dan bagian pemasar yang sudah dikeluarkan. */
+/** Uang yang ditahan dari booking batal/ditolak (DP hangus) dan bagian PJ yang sudah dikeluarkan. */
 const keptOf = (id) => db.prepare('SELECT COALESCE(SUM(amount),0) n FROM payments WHERE booking_id = ?').get(id).n;
 const sharedOf = (id) => db.prepare(`SELECT COALESCE(SUM(amount),0) n FROM expenses WHERE booking_id = ? AND kind = 'marketer_share'`).get(id).n;
 
@@ -819,15 +825,15 @@ admin.post('/expenses', (req, res) => {
   if (kind === 'marketer_share') {
     const b = getBooking(Number(x.booking_id));
     if (!b || !['cancelled', 'rejected'].includes(b.status) || !b.marketer_id)
-      throw new HttpError(400, 'Pilih booking batal yang punya pemasar.');
+      throw new HttpError(400, 'Pilih booking batal yang punya PJ.');
     const left = keptOf(b.id) - sharedOf(b.id);
     if (left <= 0) throw new HttpError(400, 'Booking ini tidak punya DP hangus tersisa untuk dibagi.');
-    if (amount > left) throw new HttpError(400, `Bagian pemasar melebihi DP hangus yang tersisa (${rupiah(left)}).`);
+    if (amount > left) throw new HttpError(400, `Bagian PJ melebihi DP hangus yang tersisa (${rupiah(left)}).`);
     bookingId = b.id;
     marketer = { id: b.marketer_id, name: b.marketer_name };
   } else if (x.marketer_id) {
     const m = db.prepare('SELECT id, name FROM marketers WHERE id = ?').get(Number(x.marketer_id));
-    if (!m) throw new HttpError(400, 'Pemasar tidak ditemukan.');
+    if (!m) throw new HttpError(400, 'PJ tidak ditemukan.');
     marketer = m;
   }
   if (kind === 'other' && !note) throw new HttpError(400, 'Isi keterangan pengeluaran.');
@@ -841,7 +847,7 @@ admin.delete('/expenses/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-/** Laporan per pemasar. Dasar: booking diterima yang check-in-nya jatuh di bulan itu ("all" = semua). */
+/** Laporan per PJ. Dasar: booking diterima yang check-in-nya jatuh di bulan itu ("all" = semua). */
 admin.get('/report', (req, res) => {
   const s = getSettings();
   const month = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? String(req.query.month) : 'all';
@@ -854,7 +860,7 @@ admin.get('/report', (req, res) => {
   const groups = new Map();
   for (const b of rows) {
     const key = b.marketer_id ?? 0;
-    if (!groups.has(key)) groups.set(key, { marketer_id: b.marketer_id, name: b.marketer_id ? b.marketer_name : 'Tanpa pemasar', bookings: 0, nights: 0, value: 0, received: 0, commission: 0, commission_paid: 0 });
+    if (!groups.has(key)) groups.set(key, { marketer_id: b.marketer_id, name: b.marketer_id ? b.marketer_name : 'Tanpa PJ', bookings: 0, nights: 0, value: 0, received: 0, commission: 0, commission_paid: 0 });
     const g = groups.get(key);
     g.bookings++; g.nights += b.nights; g.value += b.total; g.received += b.paid;
     if (b.marketer_id && commissionPct(s) > 0) {
@@ -878,10 +884,10 @@ admin.get('/report', (req, res) => {
     if (kept <= 0) continue;
     forfeitedTotal += kept;
     const key = x.marketer_id ?? 0;
-    if (!groups.has(key)) groups.set(key, { marketer_id: x.marketer_id, name: x.marketer_id ? x.marketer_name : 'Tanpa pemasar', bookings: 0, nights: 0, value: 0, received: 0, commission: 0, commission_paid: 0 });
+    if (!groups.has(key)) groups.set(key, { marketer_id: x.marketer_id, name: x.marketer_id ? x.marketer_name : 'Tanpa PJ', bookings: 0, nights: 0, value: 0, received: 0, commission: 0, commission_paid: 0 });
     groups.get(key).forfeited = (groups.get(key).forfeited || 0) + kept;
   }
-  // Pengeluaran: bagian pemasar yang terkait booking dihitung di bulan check-in booking itu, sisanya menurut tanggal bayar.
+  // Pengeluaran: bagian PJ yang terkait booking dihitung di bulan check-in booking itu, sisanya menurut tanggal bayar.
   const exps = db.prepare(
     `SELECT e.* FROM expenses e LEFT JOIN bookings b ON b.id = e.booking_id
      WHERE ${month === 'all' ? '1=1' : `substr(CASE WHEN e.booking_id IS NOT NULL THEN b.check_in ELSE e.spent_at END, 1, 7) = '${month}'`}`
@@ -993,6 +999,7 @@ function decide(req, res, from, to, kind) {
     throw new HttpError(409, 'Tanggal ini sudah terisi atau diblokir. Booking tidak bisa diterima.');
   // Pengembalian dana saat menolak atau membatalkan booking yang sudah dibayar (0 = tidak ada, DP ditahan).
   let refund = 0;
+  const paidBefore = paidOf(b.id);
   if (to !== 'approved' && req.body?.refund !== undefined && req.body.refund !== '') {
     refund = intIn(req.body.refund, 0, 100_000_000, 'Jumlah pengembalian');
     if (refund > paidOf(b.id)) throw new HttpError(400, `Pengembalian melebihi uang yang diterima (${rupiah(paidOf(b.id))}).`);
@@ -1009,6 +1016,7 @@ function decide(req, res, from, to, kind) {
     db.prepare('INSERT INTO payments(booking_id, amount, paid_at, note, created_at) VALUES(?,?,?,?,?)').run(b.id, b.dp_amount, todayStr(), 'DP (saat booking diterima)', nowIso());
   const updated = getBooking(b.id);
   updated.refund_amount = refund;
+  updated.paid_amount = to === 'approved' ? paidOf(b.id) : paidBefore;
   const base = baseUrl(req);
   for (const t of confirmTargets(updated, s)) {
     queueMessage({
@@ -1147,13 +1155,13 @@ admin.put('/settings', (req, res) => {
   res.json({ ok: true });
 });
 
-// ----- Pemasar -----
+// ----- PJ -----
 const newMarketerCode = () => {
   for (let i = 0; i < 10; i++) {
     const code = crypto.randomBytes(4).toString('hex');
     if (!db.prepare('SELECT 1 FROM marketers WHERE code = ?').get(code)) return code;
   }
-  throw new HttpError(500, 'Gagal membuat kode pemasar, coba lagi.');
+  throw new HttpError(500, 'Gagal membuat kode PJ, coba lagi.');
 };
 
 admin.get('/marketers', (req, res) => {
@@ -1177,7 +1185,7 @@ admin.get('/marketers', (req, res) => {
   });
 });
 
-/** Rekening pemasar: bank, nomor (angka, spasi, strip), atas nama. Kosong semua = tanpa rekening. */
+/** Rekening PJ: bank, nomor (angka, spasi, strip), atas nama. Kosong semua = tanpa rekening. */
 function bankFields(b, row = {}) {
   const pick = (k, max) => (b[k] !== undefined ? clean(b[k], max) : row[k] ?? '');
   const bank_name = pick('bank_name', 40);
@@ -1191,12 +1199,12 @@ function bankFields(b, row = {}) {
 
 admin.post('/marketers', (req, res) => {
   const name = clean(req.body?.name, 60);
-  if (name.length < 2) throw new HttpError(400, 'Nama pemasar wajib diisi.');
+  if (name.length < 2) throw new HttpError(400, 'Nama PJ wajib diisi.');
   const rawPhone = String(req.body?.phone ?? '').trim();
   const phone = rawPhone ? normalizePhone(rawPhone) : '';
-  if (rawPhone && !phone) throw new HttpError(400, 'Nomor WhatsApp pemasar tidak valid.');
+  if (rawPhone && !phone) throw new HttpError(400, 'Nomor WhatsApp PJ tidak valid.');
   const bk = bankFields(req.body || {});
-  if (db.prepare('SELECT 1 FROM marketers WHERE name = ? COLLATE NOCASE').get(name)) throw new HttpError(409, 'Nama pemasar itu sudah ada.');
+  if (db.prepare('SELECT 1 FROM marketers WHERE name = ? COLLATE NOCASE').get(name)) throw new HttpError(409, 'Nama PJ itu sudah ada.');
   const r = db
     .prepare('INSERT INTO marketers(name, phone, note, code, created_at, bank_name, bank_account, bank_holder) VALUES(?,?,?,?,?,?,?,?)')
     .run(name, phone, clean(req.body?.note, 200), newMarketerCode(), new Date().toISOString(), bk.bank_name, bk.bank_account, bk.bank_holder);
@@ -1205,17 +1213,17 @@ admin.post('/marketers', (req, res) => {
 
 admin.put('/marketers/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM marketers WHERE id = ?').get(Number(req.params.id));
-  if (!row) throw new HttpError(404, 'Pemasar tidak ditemukan.');
+  if (!row) throw new HttpError(404, 'PJ tidak ditemukan.');
   const b = req.body || {};
   const name = b.name !== undefined ? clean(b.name, 60) : row.name;
-  if (name.length < 2) throw new HttpError(400, 'Nama pemasar wajib diisi.');
+  if (name.length < 2) throw new HttpError(400, 'Nama PJ wajib diisi.');
   const dupe = db.prepare('SELECT id FROM marketers WHERE name = ? COLLATE NOCASE AND id != ?').get(name, row.id);
-  if (dupe) throw new HttpError(409, 'Nama pemasar itu sudah ada.');
+  if (dupe) throw new HttpError(409, 'Nama PJ itu sudah ada.');
   let phone = row.phone;
   if (b.phone !== undefined) {
     const raw = String(b.phone ?? '').trim();
     phone = raw ? normalizePhone(raw) : '';
-    if (raw && !phone) throw new HttpError(400, 'Nomor WhatsApp pemasar tidak valid.');
+    if (raw && !phone) throw new HttpError(400, 'Nomor WhatsApp PJ tidak valid.');
   }
   const active = b.active !== undefined ? (b.active ? 1 : 0) : row.active;
   const note = b.note !== undefined ? clean(b.note, 200) : row.note;
@@ -1230,7 +1238,7 @@ admin.put('/marketers/:id', (req, res) => {
 admin.delete('/marketers/:id', (req, res) => {
   const id = Number(req.params.id);
   if (db.prepare('SELECT 1 FROM bookings WHERE marketer_id = ?').get(id))
-    throw new HttpError(409, 'Pemasar ini sudah punya booking, jadi tidak bisa dihapus. Nonaktifkan saja.');
+    throw new HttpError(409, 'PJ ini sudah punya booking, jadi tidak bisa dihapus. Nonaktifkan saja.');
   db.prepare('DELETE FROM marketers WHERE id = ?').run(id);
   res.json({ ok: true });
 });

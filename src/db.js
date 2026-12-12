@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS rate_rules (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rate_rules_range ON rate_rules(unit_id, start_date, end_date);
--- Pemasar: pihak yang menjualkan guest house. Tiap pemasar punya kode untuk tautan pribadi (/?p=kode).
+-- PJ: pihak yang menjualkan guest house. Tiap PJ punya kode untuk tautan pribadi (/?p=kode).
 CREATE TABLE IF NOT EXISTS marketers (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   name       TEXT NOT NULL,
@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS marketers (
 );
 `);
 
-// Booking mencatat pemasarnya (id dan salinan nama, supaya riwayat tetap terbaca).
+// Booking mencatat PJ-nya (id dan salinan nama, supaya riwayat tetap terbaca).
 // Pembayaran yang diterima per booking (DP, tambahan DP, pelunasan). Dipakai untuk laporan keuangan.
 const hadPayments = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='payments'").get();
 db.exec(`CREATE TABLE IF NOT EXISTS payments (
@@ -127,7 +127,7 @@ if (!hadPayments) {
            SELECT id, dp_amount, substr(COALESCE(decided_at, created_at), 1, 10), 'DP (data sebelum fitur keuangan)', COALESCE(decided_at, created_at)
            FROM bookings WHERE status = 'approved' AND dp_amount > 0`);
 }
-// Pengeluaran: bagian pemasar dari DP hangus (kind = 'marketer_share', terkait booking batal) dan pengeluaran lain.
+// Pengeluaran: bagian PJ dari DP hangus (kind = 'marketer_share', terkait booking batal) dan pengeluaran lain.
 db.exec(`CREATE TABLE IF NOT EXISTS expenses (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   spent_at      TEXT NOT NULL,
@@ -162,7 +162,7 @@ const DEFAULT_SETTINGS = {
   checkin_time: '14.00',
   checkout_time: '12.00',
   confirm_to: 'marketer', // konfirmasi WA ke: 'marketer' (bila ada nomornya, kalau tidak ke tamu) atau 'both'
-  commission_percent: '10', // komisi pemasar (% dari total), dibayar setelah tamu selesai menginap; 0 = tanpa komisi
+  commission_percent: '10', // komisi PJ (% dari total), dibayar setelah tamu selesai menginap; 0 = tanpa komisi
   show_prices: '1', // '0' = harga disembunyikan dari halaman publik; harga diisi manual saat booking
   weekend_days: '5,6', // malam yang memakai harga akhir pekan: 0=Min, 1=Sen, ..., 5=Jum, 6=Sab
   dp_percent: '50',

@@ -8,6 +8,12 @@ export const ruleLines = (s) =>
 
 export const mapsUrl = (s) => `https://www.google.com/maps?q=${s.lat},${s.lng}`;
 
+/** Baris pembayaran yang sudah diterima (hanya bila b.paid_amount diisi dan lebih dari 0). */
+const paidLines = (b) =>
+  b.paid_amount > 0
+    ? [`DP yang sudah diterima: ${rupiah(b.paid_amount)}`, b.total > b.paid_amount ? `Sisa pembayaran: ${rupiah(b.total - b.paid_amount)}` : 'Pembayaran: lunas']
+    : [];
+
 const stayDetail = (b, s) =>
   [
     `Kode booking: *${b.code}*`,
@@ -15,6 +21,7 @@ const stayDetail = (b, s) =>
     `Check-out: ${fmtLong(b.check_out)}, paling lambat pukul ${s.checkout_time} WIB`,
     `${b.nights} malam, ${b.guests} orang`,
     `Total: ${rupiah(b.total)}`,
+    ...paidLines(b),
   ].join('\n');
 
 /** Pesan untuk admin saat ada booking baru. */
@@ -23,7 +30,7 @@ export function adminNewBookingMsg(b, s, adminUrl) {
     `*Booking baru* ${b.code}`,
     '',
     `Nama: ${b.name}`,
-    b.marketer_name ? `Pemasar: ${b.marketer_name}` : null,
+    b.marketer_name ? `PJ: ${b.marketer_name}` : null,
     `WhatsApp: wa.me/${b.phone}`,
     `Check-in: ${fmtLong(b.check_in)}`,
     `Check-out: ${fmtLong(b.check_out)}`,
@@ -42,7 +49,7 @@ export function adminNewBookingMsg(b, s, adminUrl) {
 /** Pesan dari calon penyewa ke admin (dipakai tombol wa.me di halaman publik). */
 export function guestToAdminMsg(b, s) {
   return [
-    `Assalamu'alaikum, saya ${b.marketer_name ? `${b.marketer_name} (pemasar), atas nama tamu ${b.name}` : b.name}.`,
+    `Assalamu'alaikum, saya ${b.marketer_name ? `${b.marketer_name} (PJ), atas nama tamu ${b.name}` : b.name}.`,
     `Saya sudah booking ${s.property_name} dengan kode ${b.code}:`,
     `${fmtLong(b.check_in)} sampai ${fmtLong(b.check_out)} (${b.nights} malam, ${b.guests} orang).`,
     `Total ${rupiah(b.total)}, DP ${rupiah(b.dp_amount)}. Mohon dicek, terima kasih.`,
@@ -83,6 +90,7 @@ export function guestMsg(kind, b, s, base, reason = '', asMarketer = false) {
       '',
       `Mohon maaf, booking ${b.code} belum dapat kami konfirmasi.`,
       reason ? `Alasan: ${reason}` : null,
+      b.paid_amount > 0 ? `DP yang sudah diterima: ${rupiah(b.paid_amount)}.` : null,
       b.refund_amount > 0 ? `Pengembalian dana: ${rupiah(b.refund_amount)}.` : null,
       '',
       'Silakan hubungi admin atau pilih tanggal lain di halaman booking.',
@@ -97,6 +105,7 @@ export function guestMsg(kind, b, s, base, reason = '', asMarketer = false) {
       '',
       `Booking ${b.code} (${fmtLong(b.check_in)} sampai ${fmtLong(b.check_out)}) telah dibatalkan.`,
       reason ? `Keterangan: ${reason}` : null,
+      b.paid_amount > 0 ? `DP yang sudah diterima: ${rupiah(b.paid_amount)}.` : null,
       b.refund_amount > 0 ? `Pengembalian dana: ${rupiah(b.refund_amount)}.` : null,
       '',
       `*${s.property_name}*`,
@@ -120,11 +129,11 @@ export function guestMsg(kind, b, s, base, reason = '', asMarketer = false) {
   ].join('\n');
 }
 
-/** Pengingat harian ke admin: komisi pemasar yang sudah boleh dibayar. items: [{ marketer_name, code, name, check_out, amount }] */
+/** Pengingat harian ke admin: komisi PJ yang sudah boleh dibayar. items: [{ marketer_name, code, name, check_out, amount }] */
 export function commissionDigestMsg(items, s, url) {
   const total = items.reduce((a, x) => a + x.amount, 0);
   return [
-    `*Pengingat komisi pemasar* (${s.property_name})`,
+    `*Pengingat komisi PJ* (${s.property_name})`,
     '',
     `${items.length} komisi siap dibayar karena tamu sudah selesai menginap:`,
     ...items.map((x) => `- ${x.marketer_name}: ${rupiah(x.amount)} (${x.code}, tamu ${x.name}, check-out ${fmtLong(x.check_out)})\n  ${x.bank ? `Rekening: ${x.bank.bank_name} ${x.bank.bank_account}${x.bank.bank_holder ? ` a.n. ${x.bank.bank_holder}` : ''}` : 'Rekening belum diisi'}`),

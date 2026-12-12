@@ -34,7 +34,7 @@
         <button role="tab" data-tab="booking" aria-selected="true">Booking <span class="count" id="n-pending" hidden></span></button>
         <button role="tab" data-tab="tindak" aria-selected="false">Tindak lanjut <span class="count alert" id="n-inbox" hidden></span></button>
         <button role="tab" data-tab="kalender" aria-selected="false">Kalender</button>
-        <button role="tab" data-tab="pemasar" aria-selected="false">Pemasar</button>
+        <button role="tab" data-tab="pemasar" aria-selected="false">PJ</button>
         <button role="tab" data-tab="keuangan" aria-selected="false">Keuangan</button>
         <button role="tab" data-tab="harga" aria-selected="false">Harga</button>
         <button role="tab" data-tab="pengaturan" aria-selected="false">Pengaturan</button>
@@ -101,17 +101,17 @@
             <div class="field"><label for="m-guests">Jumlah tamu</label><input id="m-guests" type="number" min="1" value="2" required></div>
             <div class="field"><label for="m-total">Total (kosongkan untuk hitung otomatis)</label><input id="m-total" type="number" min="0" step="1000"></div>
           </div>
-          <div class="field"><label for="m-marketer">Pemasar (opsional)</label><select id="m-marketer"></select></div>
+          <div class="field"><label for="m-marketer">PJ (opsional)</label><select id="m-marketer"></select></div>
           <div class="field"><label for="m-note">Catatan</label><input id="m-note" maxlength="300"></div>
           <button class="btn" type="submit">Simpan booking</button>
         </form>
       </section>
 
       <section id="tab-pemasar" role="tabpanel" hidden>
-        <p class="catatan">Pemasar yang aktif menjadi pilihan di form booking saat harga disembunyikan. Tiap pemasar juga punya tautan pribadi yang otomatis mengisi namanya, jadi tidak perlu memilih lagi.</p>
+        <p class="catatan">PJ (penanggung jawab) yang aktif menjadi pilihan di form booking saat harga disembunyikan. Tiap PJ juga punya tautan pribadi yang otomatis mengisi namanya, jadi tidak perlu memilih lagi.</p>
         <form id="mk-form" class="panel">
           <div class="two">
-            <div class="field"><label for="mk-name">Nama pemasar</label><input id="mk-name" maxlength="60" required></div>
+            <div class="field"><label for="mk-name">Nama PJ</label><input id="mk-name" maxlength="60" required></div>
             <div class="field"><label for="mk-phone">WhatsApp (opsional)</label><input id="mk-phone" type="tel" inputmode="tel" maxlength="20"></div>
           </div>
           <div class="two">
@@ -120,7 +120,7 @@
           </div>
           <div class="field"><label for="mk-holder">Atas nama rekening</label><input id="mk-holder" maxlength="60"></div>
           <div class="field"><label for="mk-note">Catatan (opsional)</label><input id="mk-note" maxlength="200" placeholder="Misalnya: agen dari Jakarta"></div>
-          <button class="btn" type="submit">Tambah pemasar</button>
+          <button class="btn" type="submit">Tambah PJ</button>
         </form>
         <div id="mk-list"></div>
       </section>
@@ -150,13 +150,13 @@
             <label for="ex-kind">Jenis</label>
             <select id="ex-kind">
               <option value="other">Pengeluaran operasional / lain-lain</option>
-              <option value="marketer_share">Bagian pemasar dari DP hangus</option>
+              <option value="marketer_share">Bagian PJ dari DP hangus</option>
             </select>
           </div>
           <div class="field" id="ex-booking-field" hidden>
             <label for="ex-booking">Booking batal</label>
             <select id="ex-booking"></select>
-            <small id="ex-hint">Pilih booking batal yang DP-nya ditahan. Pemasarnya terisi otomatis.</small>
+            <small id="ex-hint">Pilih booking batal yang DP-nya ditahan. PJ-nya terisi otomatis.</small>
           </div>
           <div class="two">
             <div class="field"><label for="ex-amount">Jumlah keluar (Rp)</label><input id="ex-amount" inputmode="numeric" required></div>
@@ -169,7 +169,7 @@
         <h3>Riwayat Mutasi Kas (Masuk &amp; Keluar)</h3>
         <div id="cashbook-list"></div>
 
-        <h2 style="margin-top:2rem">Laporan Per Booking &amp; Pemasar</h2>
+        <h2 style="margin-top:2rem">Laporan Per Booking &amp; PJ</h2>
         <div id="report"></div>
       </section>
 
@@ -215,7 +215,7 @@
           <div class="panel">
             <div class="field">
               <label class="check" for="s-show_prices"><input id="s-show_prices" type="checkbox"> Tampilkan harga di halaman publik</label>
-              <small>Bila dimatikan, harga per tanggal dan rincian harga disembunyikan. Pemesan mengisi sendiri harga total saat booking, wajib memilih pemasar, dan nama pemasar tampil di tanggal yang sudah terboking. Cocok bila aplikasi dipakai oleh pemasar.</small>
+              <small>Bila dimatikan, harga per tanggal dan rincian harga disembunyikan. Pemesan mengisi sendiri harga total saat booking, wajib memilih PJ, dan nama PJ tampil di tanggal yang sudah terboking. Cocok bila aplikasi dipakai oleh PJ.</small>
             </div>
           </div>
 
@@ -224,17 +224,17 @@
             <div class="field">
               <label for="s-confirm_to">Konfirmasi booking (diterima / ditolak / dibatalkan) dikirim ke</label>
               <select id="s-confirm_to">
-                <option value="marketer">Pemasar saja</option>
-                <option value="both">Pemasar dan tamu</option>
+                <option value="marketer">PJ saja</option>
+                <option value="both">PJ dan tamu</option>
               </select>
-              <small>Bila booking tidak punya pemasar atau pemasarnya belum diisi nomor HP, konfirmasi dikirim ke tamu.</small>
+              <small>Bila booking tidak punya PJ atau PJ-nya belum diisi nomor HP, konfirmasi dikirim ke tamu.</small>
             </div>
           </div>
 
-          <h2>Komisi pemasar</h2>
+          <h2>Komisi PJ</h2>
           <div class="panel">
             <div class="field">
-              <label for="s-commission_percent">Komisi pemasar (persen dari total transaksi)</label>
+              <label for="s-commission_percent">Komisi PJ (persen dari total transaksi)</label>
               <input id="s-commission_percent" type="number" min="0" max="100">
               <small>Dibayar setelah tamu selesai menginap (hari check-out), karena booking bisa dibatalkan sebelumnya. Admin diingatkan lewat WhatsApp tiap pagi dan di tab Tindak lanjut. Isi 0 bila tanpa komisi.</small>
             </div>
@@ -301,7 +301,7 @@
         </form>
         <h2>Cadangan data</h2>
         <div class="panel" id="backup-panel">
-          <p class="catatan">Cadangan berisi semua data (booking, pembayaran, pemasar, pengaturan, termasuk kunci WhatsApp). Simpan di tempat yang aman. Aplikasi juga membuat cadangan otomatis tiap hari di folder data dan menyimpan 7 terakhir.</p>
+          <p class="catatan">Cadangan berisi semua data (booking, pembayaran, PJ, pengaturan, termasuk kunci WhatsApp). Simpan di tempat yang aman. Aplikasi juga membuat cadangan otomatis tiap hari di folder data dan menyimpan 7 terakhir.</p>
           <div class="btns-row">
             <a class="btn" id="bk-download" href="/api/admin/backup" download>Unduh cadangan sekarang</a>
           </div>

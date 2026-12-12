@@ -147,7 +147,7 @@
         el('span', {}, el('span', { class: `chip ${b.status}`, text: STATUS_LABEL[b.status] }), b.expired ? el('span', { class: 'badge', text: 'lewat batas tahan' }) : null, b.source === 'manual' ? el('span', { class: 'badge', text: 'manual' }) : null)
       ),
       el('p', { class: 'who', text: b.name }),
-      b.marketer_name ? el('p', { class: 'meta' }, 'Pemasar: ', el('strong', { text: b.marketer_name })) : null,
+      b.marketer_name ? el('p', { class: 'meta' }, 'PJ: ', el('strong', { text: b.marketer_name })) : null,
       el('p', { class: 'meta' }, b.phone ? el('a', { href: `https://wa.me/${b.phone}`, target: '_blank', rel: 'noopener', text: `+${b.phone}` }) : 'Tanpa nomor', ` , masuk ${when(b.created_at)}`),
       el('p', { class: 'money' }, `${fmt(b.check_in)} sampai ${fmt(b.check_out)}`, el('br'), `${b.nights} malam, ${b.guests} orang`, el('br'), `Total ${rupiah(b.total)}`, b.dp_amount ? `, DP diminta ${rupiah(b.dp_amount)}` : '', b.status === 'pending' || b.status === 'approved' ? [el('br'), `Diterima ${rupiah(b.paid)}`, b.total - b.paid > 0 ? `, sisa ${rupiah(b.total - b.paid)}` : ', lunas'] : (b.paid > 0 || b.refunded > 0 ? [el('br'), `Uang masuk ${rupiah(b.paid + b.refunded)}, dikembalikan ${rupiah(b.refunded)}, ditahan ${rupiah(b.paid)}`] : '')),
       b.status === 'pending' && b.hold_until_eff ? el('p', { class: `hold${b.expired ? ' late' : ''}` , text: b.expired ? `Masa tunggu habis ${when(b.hold_until_eff)}. Tanggal sudah dilepas.` : `Tanggal ditahan sampai ${when(b.hold_until_eff)}` }) : null,
@@ -191,7 +191,7 @@
       }
     };
     for (const b of S.bookings) {
-      const by = b.marketer_name ? `, pemasar ${b.marketer_name}` : '';
+      const by = b.marketer_name ? `, PJ ${b.marketer_name}` : '';
       if (b.status === 'approved') put(b.check_in, b.check_out, 'booked', { text: `${b.name} (${b.code}), ${b.guests} orang${by}`, who: b.marketer_name });
       else if (b.status === 'pending' && !b.expired) put(b.check_in, b.check_out, 'pending', { text: `${b.name} (${b.code}) menunggu DP${by}`, who: b.marketer_name });
     }
@@ -241,6 +241,7 @@
   $('#next').addEventListener('click', () => { S.month = S.month.m === 11 ? { y: S.month.y + 1, m: 0 } : { y: S.month.y, m: S.month.m + 1 }; renderCal(); });
 
   $('#copy-cleaning-wa').addEventListener('click', async () => {
+    if (!S.settings) { try { S.settings = (await api('/settings')).settings; } catch { /* pakai nilai bawaan */ } }
     const today = todayWIB();
     const ci = S.settings?.checkin_time || '13.00';
     const co = S.settings?.checkout_time || '11.00';
@@ -464,18 +465,18 @@
           if (!confirm(`Tandai komisi ${b.marketer_name} sebesar ${rupiah(b.amount)} sudah dibayar?`)) return;
           try { await api(`/bookings/${b.id}/commission-paid`, 'POST'); toast('Komisi ditandai sudah dibayar.'); await loadBookings(); await loadInbox(); } catch (e) { toast(e.message, true); }
         } }));
-        if (b.marketer_phone) btns.append(el('a', { class: 'btn line', href: `https://wa.me/${b.marketer_phone}?text=${encodeURIComponent(commissionWaMsg(b))}`, target: '_blank', rel: 'noopener', text: 'Kabari pemasar lewat WhatsApp' }));
+        if (b.marketer_phone) btns.append(el('a', { class: 'btn line', href: `https://wa.me/${b.marketer_phone}?text=${encodeURIComponent(commissionWaMsg(b))}`, target: '_blank', rel: 'noopener', text: 'Kabari PJ lewat WhatsApp' }));
       }
       return el('article', { class: `card ${kind === 'due' ? 'due' : 'quiet'}` }, top,
         el('p', { class: 'who', text: `${b.marketer_name}: ${rupiah(b.amount)}` }),
-        el('p', { class: 'meta', text: `Tamu ${b.name}, total ${rupiah(b.total)}, komisi ${b.commission_percent}%${b.marketer_phone ? `, WA +${b.marketer_phone}` : ', pemasar belum punya nomor WA'}` }),
-        kind === 'due' ? el('p', { class: 'meta rek' }, b.bank ? [`Transfer ke ${b.bank.name} `, el('strong', { text: b.bank.account }), b.bank.holder ? ` a.n. ${b.bank.holder}` : '', ' '] : 'Rekening pemasar belum diisi (isi di tab Pemasar).', b.bank ? el('button', { type: 'button', class: 'btn line mini', text: 'Salin no. rekening', onclick: () => navigator.clipboard?.writeText(b.bank.account.replace(/\D/g, '')).then(() => toast('Nomor rekening disalin.')).catch(() => toast(`Nomor rekening: ${b.bank.account}`)) }) : null) : null,
+        el('p', { class: 'meta', text: `Tamu ${b.name}, total ${rupiah(b.total)}, komisi ${b.commission_percent}%${b.marketer_phone ? `, WA +${b.marketer_phone}` : ', PJ belum punya nomor WA'}` }),
+        kind === 'due' ? el('p', { class: 'meta rek' }, b.bank ? [`Transfer ke ${b.bank.name} `, el('strong', { text: b.bank.account }), b.bank.holder ? ` a.n. ${b.bank.holder}` : '', ' '] : 'Rekening PJ belum diisi (isi di tab PJ).', b.bank ? el('button', { type: 'button', class: 'btn line mini', text: 'Salin no. rekening', onclick: () => navigator.clipboard?.writeText(b.bank.account.replace(/\D/g, '')).then(() => toast('Nomor rekening disalin.')).catch(() => toast(`Nomor rekening: ${b.bank.account}`)) }) : null) : null,
         btns);
     }
     const btns = el('div', { class: 'btns' }, el('button', { type: 'button', class: 'btn', text: kind === 'pending' ? 'Buka dan proses' : 'Lihat booking', onclick: () => { S.filter = kind === 'pending' ? 'pending' : 'approved'; S.highlight = String(b.id); setTab('booking'); } }));
     return el('article', { class: 'card' }, top,
       el('p', { class: 'who', text: b.name }),
-      el('p', { class: 'meta', text: `${b.nights} malam, ${b.guests} orang, total ${rupiah(b.total)}${b.marketer_name ? `, pemasar ${b.marketer_name}` : ''}` }),
+      el('p', { class: 'meta', text: `${b.nights} malam, ${b.guests} orang, total ${rupiah(b.total)}${b.marketer_name ? `, PJ ${b.marketer_name}` : ''}` }),
       btns);
   }
 
@@ -516,7 +517,7 @@
 
   function editModal(b) {
     const inp = (id, props) => el('input', { id, ...props });
-    const mk = el('select', { id: 'ed-marketer' }, el('option', { value: '', text: 'Tanpa pemasar' }),
+    const mk = el('select', { id: 'ed-marketer' }, el('option', { value: '', text: 'Tanpa PJ' }),
       ...S.marketers.filter((m) => m.active || m.id === b.marketer_id).map((m) => el('option', { value: String(m.id), text: m.name + (m.active ? '' : ' (nonaktif)') })));
     mk.value = b.marketer_id ? String(b.marketer_id) : '';
     const f = {
@@ -530,7 +531,7 @@
     const form = el('form', {},
       el('p', { class: 'catatan', text: `${b.code}, ${fmt(b.check_in)} sampai ${fmt(b.check_out)}. Tanggal tidak bisa diubah di sini. Batalkan lalu buat booking baru bila tanggalnya berubah.` }),
       field('ed-name', 'Nama', f.name), field('ed-phone', 'WhatsApp', f.phone),
-      el('div', { class: 'two' }, field('ed-guests', 'Jumlah tamu', f.guests), field('ed-marketer', 'Pemasar', mk)),
+      el('div', { class: 'two' }, field('ed-guests', 'Jumlah tamu', f.guests), field('ed-marketer', 'PJ', mk)),
       el('div', { class: 'two' }, field('ed-total', 'Total (Rp)', f.total), field('ed-dp', 'DP yang diminta (Rp)', f.dp)),
       field('ed-note', 'Catatan', f.note),
       el('button', { class: 'btn', type: 'submit', text: 'Simpan perubahan' })
@@ -638,7 +639,7 @@
     });
     const open_ = b.status === 'pending' || b.status === 'approved';
     openModal(`Pembayaran ${b.code}`,
-      el('p', { class: 'meta', text: `${b.name}${b.marketer_name ? `, pemasar ${b.marketer_name}` : ''}` }),
+      el('p', { class: 'meta', text: `${b.name}${b.marketer_name ? `, PJ ${b.marketer_name}` : ''}` }),
       el('div', { class: 'pay-sum' }, el('span', { text: `Total ${rupiah(d.total)}` }), el('span', { text: `DP diminta ${rupiah(d.dp_amount)}` }),
         el('strong', { text: `Tercatat ${rupiah(d.paid)}` }), open_ ? el('span', { text: sisa ? `Sisa ${rupiah(sisa)}` : 'Lunas' }) : null),
       list, open_ ? form : null, d.paid > 0 ? rfForm : null);
@@ -740,7 +741,7 @@
             title: item.title,
             amount: item.amount,
             date: item.date,
-            note: item.subtitle,
+            note: item.note,
           }),
         }));
       }
@@ -799,14 +800,14 @@
         row('Uang diterima', rupiah(g.received)), row('Belum dibayar', rupiah(g.outstanding)),
         g.forfeited ? [row('DP hangus (booking batal)', rupiah(g.forfeited)), row('Total pemasukan', rupiah(g.received + g.forfeited), true)] : '',
         r.commission_percent > 0 && g.commission != null ? [row(`Komisi ${r.commission_percent}%`, rupiah(g.commission)), row('Komisi sudah dibayar', rupiah(g.commission_paid)), row('Setelah komisi', rupiah(g.net), true)] : '',
-        g.share ? row('Bagian DP hangus untuk pemasar', rupiah(g.share)) : '',
+        g.share ? row('Bagian DP hangus untuk PJ', rupiah(g.share)) : '',
         g.other_expenses ? row('Pengeluaran lain', rupiah(g.other_expenses)) : '',
         g.share || g.other_expenses || g.forfeited ? row('Perkiraan bersih', rupiah(g.income_net), true) : ''),
       extra);
     const rows = r.rows;
     $('#report').replaceChildren(
       card(`Total ${monthLabel(r.month)}`, t),
-      el('h3', { text: 'Per pemasar', style: 'margin-top:1rem' }),
+      el('h3', { text: 'Per PJ', style: 'margin-top:1rem' }),
       ...(rows.length ? rows.map((g) => card(g.name, g)) : [el('p', { class: 'empty', text: 'Belum ada booking diterima pada periode ini.' })])
     );
   }
@@ -820,7 +821,7 @@
     $('#ex-note').placeholder = share ? 'Boleh dikosongkan' : 'Wajib diisi, misalnya: laundry sprei, token listrik';
     const sel = $('#ex-booking');
     const b = forfeitedList.find((x) => String(x.id) === sel.value);
-    $('#ex-hint').textContent = b ? `${b.marketer_name}: DP hangus ${rupiah(b.kept)}, sudah dibagikan ${rupiah(b.shared)}, sisa ${rupiah(b.kept - b.shared)}.` : 'Belum ada booking batal dengan DP hangus yang punya pemasar.';
+    $('#ex-hint').textContent = b ? `${b.marketer_name}: DP hangus ${rupiah(b.kept)}, sudah dibagikan ${rupiah(b.shared)}, sisa ${rupiah(b.kept - b.shared)}.` : 'Belum ada booking batal dengan DP hangus yang punya PJ.';
   }
 
   async function loadExpenses() {
@@ -828,7 +829,7 @@
     forfeitedList = bookings.filter((b) => b.kept - b.shared > 0);
     const sel = $('#ex-booking');
     const prev = sel.value;
-    sel.replaceChildren(...forfeitedList.map((b) => el('option', { value: String(b.id), text: `${b.code}, ${b.name} (pemasar ${b.marketer_name}), sisa ${rupiah(b.kept - b.shared)}` })));
+    sel.replaceChildren(...forfeitedList.map((b) => el('option', { value: String(b.id), text: `${b.code}, ${b.name} (PJ ${b.marketer_name}), sisa ${rupiah(b.kept - b.shared)}` })));
     if (forfeitedList.some((b) => String(b.id) === prev)) sel.value = prev;
     if (!$('#ex-date').value) $('#ex-date').value = todayWIB();
     if (!$('#ci-date').value) $('#ci-date').value = todayWIB();
@@ -904,18 +905,18 @@
       .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Gagal.'); return d; });
     try {
       const info = await post('/restore?check=1');
-      if (!(await confirmRestore(`${f.name} (${info.bookings} booking, ${info.marketers} pemasar)`))) return;
+      if (!(await confirmRestore(`${f.name} (${info.bookings} booking, ${info.marketers} PJ)`))) return;
       afterRestore(await post('/restore'));
     } catch (e) { toast(e.message, true); }
   });
 
-  // ---------- Pemasar ----------
+  // ---------- PJ ----------
   async function loadMarketers() {
     const { marketers, commission_percent } = await api('/marketers');
     S.marketers = marketers;
     S.commissionPct = commission_percent;
-    // Pilihan pemasar di form booking manual (hanya yang aktif).
-    $('#m-marketer').replaceChildren(el('option', { value: '', text: 'Tanpa pemasar' }),
+    // Pilihan PJ di form booking manual (hanya yang aktif).
+    $('#m-marketer').replaceChildren(el('option', { value: '', text: 'Tanpa PJ' }),
       ...marketers.filter((m) => m.active).map((m) => el('option', { value: String(m.id), text: m.name })));
     renderMarketers();
   }
@@ -927,7 +928,7 @@
 
   function renderMarketers() {
     const box = $('#mk-list');
-    if (!S.marketers.length) { box.replaceChildren(el('p', { class: 'empty', text: 'Belum ada pemasar. Tambahkan nama pemasar di atas.' })); return; }
+    if (!S.marketers.length) { box.replaceChildren(el('p', { class: 'empty', text: 'Belum ada PJ. Tambahkan nama PJ di atas.' })); return; }
     box.replaceChildren(...S.marketers.map((m) => {
       const linkInput = el('input', { class: 'mk-input', readonly: true, value: m.link, 'aria-label': `Tautan ${m.name}` });
       return el('article', { class: 'card' },
@@ -945,7 +946,7 @@
         el('div', { class: 'mk-link' }, linkInput, el('button', { type: 'button', class: 'btn line', text: 'Salin', onclick: () => copyText(m.link, linkInput) })),
         el('div', { class: 'btns' },
           el('button', { type: 'button', class: 'btn line', text: 'Ubah', onclick: async () => {
-            const name = prompt('Nama pemasar:', m.name);
+            const name = prompt('Nama PJ:', m.name);
             if (name === null) return;
             const phone = prompt('Nomor WhatsApp (boleh dikosongkan):', m.phone ? `0${m.phone.replace(/^62/, '')}` : '');
             if (phone === null) return;
@@ -958,7 +959,7 @@
               bank_holder = prompt('Atas nama rekening:', m.bank_holder || m.name);
               if (bank_holder === null) return;
             }
-            try { await api(`/marketers/${m.id}`, 'PUT', { name, phone, bank_name, bank_account, bank_holder }); toast('Data pemasar disimpan.'); await loadMarketers(); await loadBookings(); } catch (e) { toast(e.message, true); }
+            try { await api(`/marketers/${m.id}`, 'PUT', { name, phone, bank_name, bank_account, bank_holder }); toast('Data PJ disimpan.'); await loadMarketers(); await loadBookings(); } catch (e) { toast(e.message, true); }
           } }),
           el('button', { type: 'button', class: 'btn line', text: m.active ? 'Nonaktifkan' : 'Aktifkan', onclick: async () => {
             if (m.active && !confirm(`Nonaktifkan ${m.name}? Namanya hilang dari pilihan dan tautan pribadinya tidak berlaku. Riwayat booking tetap ada.`)) return;
@@ -966,7 +967,7 @@
           } }),
           m.bookings === 0 ? el('button', { type: 'button', class: 'btn danger', text: 'Hapus', onclick: async () => {
             if (!confirm(`Hapus ${m.name}?`)) return;
-            try { await api(`/marketers/${m.id}`, 'DELETE'); toast('Pemasar dihapus.'); await loadMarketers(); } catch (e) { toast(e.message, true); }
+            try { await api(`/marketers/${m.id}`, 'DELETE'); toast('PJ dihapus.'); await loadMarketers(); } catch (e) { toast(e.message, true); }
           } }) : null
         )
       );
@@ -978,7 +979,7 @@
     try {
       await api('/marketers', 'POST', { name: $('#mk-name').value, phone: $('#mk-phone').value, note: $('#mk-note').value, bank_name: $('#mk-bank').value, bank_account: $('#mk-account').value, bank_holder: $('#mk-holder').value });
       e.target.reset();
-      toast('Pemasar ditambahkan.');
+      toast('PJ ditambahkan.');
       await loadMarketers();
     } catch (err) { toast(err.message, true); }
   });
@@ -1062,7 +1063,7 @@
   });
 
   // ---------- Pesan ----------
-  const KIND = { admin_new: 'Booking baru ke admin', guest_approved: 'Diterima ke penyewa', guest_rejected: 'Ditolak ke penyewa', guest_cancelled: 'Dibatalkan ke penyewa', marketer_approved: 'Diterima ke pemasar', marketer_rejected: 'Ditolak ke pemasar', marketer_cancelled: 'Dibatalkan ke pemasar', admin_commission: 'Pengingat komisi ke admin' };
+  const KIND = { admin_new: 'Booking baru ke admin', guest_approved: 'Diterima ke penyewa', guest_rejected: 'Ditolak ke penyewa', guest_cancelled: 'Dibatalkan ke penyewa', marketer_approved: 'Diterima ke PJ', marketer_rejected: 'Ditolak ke PJ', marketer_cancelled: 'Dibatalkan ke PJ', admin_commission: 'Pengingat komisi ke admin' };
   const MSG_STATUS = { sent: 'Terkirim', failed: 'Gagal', skipped: 'Belum dikirim', queued: 'Mengirim' };
 
   async function loadMessages() {

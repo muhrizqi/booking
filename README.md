@@ -73,29 +73,36 @@ Contoh: menginap Jumat sampai Senin berarti 3 malam: Jumat dan Sabtu memakai har
 
 Aturan "minimal menginap" berlaku bila ada satu malam dalam masa menginap yang tercakup aturan itu. Tamu yang melebihi kapasitas normal dikenai biaya tambahan per orang per malam (bila diisi). Perubahan harga tidak memengaruhi booking yang sudah dibuat, karena total dikunci saat booking dikirim. Tanggal merah tidak diisi otomatis; masukkan sendiri dari kalender resmi pemerintah setiap tahun.
 
-## Mode pemasar (tanpa harga)
+## Mode PJ (tanpa harga)
 
-Untuk dipakai para pemasar, harga bisa disembunyikan: **Admin → Pengaturan → Tampilan harga**, hilangkan centang "Tampilkan harga di halaman publik".
+Untuk dipakai para PJ, harga bisa disembunyikan: **Admin → Pengaturan → Tampilan harga**, hilangkan centang "Tampilkan harga di halaman publik".
 
 - Kalender dan hero tidak lagi menampilkan harga. Server juga tidak mengirim harga ke browser.
 - Di form booking, harga total diisi sendiri (DP dihitung dari angka itu sesuai persen DP).
-- Pemasar wajib dipilih. Kelola daftar di **Admin → Pemasar**; tiap pemasar punya tautan pribadi `/?p=kode` yang mengunci namanya.
-- Nama pemasar tampil di bawah tanggal yang sudah terboking; ketuk tanggalnya untuk melihat keterangan.
-- Pemasar yang sudah punya booking tidak bisa dihapus (nonaktifkan saja). Mengganti nama ikut memperbarui riwayat.
-- Konfirmasi WhatsApp (diterima/ditolak/dibatalkan) bawaannya dikirim ke pemasar saja; ubah ke "Pemasar dan tamu" di Pengaturan → Konfirmasi WhatsApp. Tanpa pemasar atau tanpa nomor HP pemasar, konfirmasi dikirim ke tamu.
-- **Komisi pemasar:** persen komisi diatur di Pengaturan → Komisi pemasar (bawaan 10%). Komisi baru bisa dibayar setelah tamu check-out, karena booking bisa dibatalkan sebelumnya. Tiap pagi (mulai 08.00 WIB) admin dapat pengingat WhatsApp bila ada komisi siap dibayar.
-- Tiap pemasar bisa diisi rekening (bank, nomor, atas nama); tampil di kartu komisi dan di pengingat WhatsApp admin. Rekening hanya terlihat di panel admin.
-- **Tab Tindak lanjut** (lencana merah = ada yang perlu diurus): komisi siap dibayar (tombol "Sudah dibayar"), booking menunggu konfirmasi, tamu check-in hari ini dan besok, dan komisi yang masih menunggu check-out. Total komisi per pemasar tampil di tab Pemasar.
+- PJ wajib dipilih. Kelola daftar di **Admin → PJ**; tiap PJ punya tautan pribadi `/?p=kode` yang mengunci namanya.
+- Nama PJ tampil di bawah tanggal yang sudah terboking; ketuk tanggalnya untuk melihat keterangan.
+- PJ yang sudah punya booking tidak bisa dihapus (nonaktifkan saja). Mengganti nama ikut memperbarui riwayat.
+- Konfirmasi WhatsApp (diterima/ditolak/dibatalkan) bawaannya dikirim ke PJ saja; ubah ke "PJ dan tamu" di Pengaturan → Konfirmasi WhatsApp. Tanpa PJ atau tanpa nomor HP PJ, konfirmasi dikirim ke tamu.
+- **Komisi PJ:** persen komisi diatur di Pengaturan → Komisi PJ (bawaan 10%). Komisi baru bisa dibayar setelah tamu check-out, karena booking bisa dibatalkan sebelumnya. Tiap pagi (mulai 08.00 WIB) admin dapat pengingat WhatsApp bila ada komisi siap dibayar.
+- Tiap PJ bisa diisi rekening (bank, nomor, atas nama); tampil di kartu komisi dan di pengingat WhatsApp admin. Rekening hanya terlihat di panel admin.
+- **Tab Tindak lanjut** (lencana merah = ada yang perlu diurus): komisi siap dibayar (tombol "Sudah dibayar"), booking menunggu konfirmasi, tamu check-in hari ini dan besok, dan komisi yang masih menunggu check-out. Total komisi per PJ tampil di tab PJ.
 - Menyalakan kembali tampilan harga mengembalikan perilaku semula.
 
 ## Pembayaran, edit data, dan keuangan
 
 - **Catat pembayaran** (kartu booking): catat DP, tambahan DP, atau pelunasan dengan tanggal dan catatan. Customer yang membayar lebih dari DP yang diminta cukup dicatat sesuai jumlah sebenarnya. Kartu menampilkan "Diterima" dan "sisa". Saat booking diterima tanpa pembayaran tercatat, DP yang diminta otomatis dicatat.
-- **Batal atau tolak booking yang sudah dibayar**: muncul jendela untuk mengisi jumlah yang dikembalikan ke customer (0 = DP tidak dikembalikan, ada tombol cepat untuk kembalikan semua atau separuh). Pengembalian dicatat sebagai uang keluar dan jumlahnya ikut dikirim di WhatsApp pembatalan. Pengembalian juga bisa dicatat menyusul lewat "Uang masuk dan pengembalian" di kartu booking. DP yang ditahan masuk laporan sebagai "DP hangus" (pemasukan, tanpa komisi pemasar).
-- **Pengeluaran** (tab Keuangan, bagian bawah): catat "Bagian pemasar dari DP hangus" (pilih booking batal yang DP-nya ditahan; pemasar terisi otomatis; jumlah ditentukan admin dan tidak boleh melebihi sisa DP hangus) atau "Pengeluaran lain" (wajib diberi keterangan). Laporan menampilkan bagian pemasar per pemasar, pengeluaran lain di total, dan "Perkiraan bersih" = uang diterima + DP hangus - komisi - bagian pemasar - pengeluaran lain.
-- **Ubah data**: nama, WhatsApp, jumlah tamu, pemasar, total, DP yang diminta, dan catatan. Tanggal tidak diubah di sini (batalkan lalu buat baru).
+- **Batal atau tolak booking yang sudah dibayar**: muncul jendela untuk mengisi jumlah yang dikembalikan ke customer (0 = DP tidak dikembalikan, ada tombol cepat untuk kembalikan semua atau separuh). Pengembalian dicatat sebagai uang keluar dan jumlahnya ikut dikirim di WhatsApp pembatalan. Pengembalian juga bisa dicatat menyusul lewat "Uang masuk dan pengembalian" di kartu booking. DP yang ditahan masuk laporan sebagai "DP hangus" (pemasukan, tanpa komisi PJ).
+- **Pengeluaran** (tab Keuangan, bagian bawah): catat "Bagian PJ dari DP hangus" (pilih booking batal yang DP-nya ditahan; PJ terisi otomatis; jumlah ditentukan admin dan tidak boleh melebihi sisa DP hangus) atau "Pengeluaran lain" (wajib diberi keterangan). Laporan menampilkan bagian PJ per PJ, pengeluaran lain di total, dan "Perkiraan bersih" = uang diterima + DP hangus - komisi - bagian PJ - pengeluaran lain.
+- **Ubah data**: nama, WhatsApp, jumlah tamu, PJ, total, DP yang diminta, dan catatan. Tanggal tidak diubah di sini (batalkan lalu buat baru).
 - **Perpanjang tahan**: pada booking yang menunggu, tambah masa tunggu DP (jam) dari batas sekarang. Bila masa tunggu sudah habis, bisa diperpanjang selama tanggalnya belum diambil orang lain.
-- **Tab Keuangan**: per bulan check-in (atau semua waktu): nilai booking, uang diterima, belum dibayar, komisi, dan nilai setelah komisi, dipisah per pemasar dan "Tanpa pemasar". Uang yang masuk dari booking batal atau ditolak ditandai terpisah.
+- **Tab Keuangan**: per bulan check-in (atau semua waktu): nilai booking, uang diterima, belum dibayar, komisi, dan nilai setelah komisi, dipisah per PJ dan "Tanpa PJ". Uang yang masuk dari booking batal atau ditolak ditandai terpisah.
+
+## Buku kas, edit transaksi, dan jadwal kebersihan
+
+- **Buku kas riil** (tab Keuangan): menggabungkan semua uang masuk (pembayaran booking, pemasukan kas lain) dan uang keluar (pengembalian dana, pengeluaran, bagian PJ, komisi dibayar) secara kronologis, lengkap dengan saldo berjalan. Dihitung menurut tanggal transaksi, berbeda dengan laporan per PJ yang menurut bulan check-in.
+- **Pemasukan kas lain**: modal awal atau dana tambahan di luar booking (wajib ada keterangan).
+- **Edit transaksi**: pembayaran dan pengeluaran bisa diedit nominal, tanggal, dan catatannya langsung dari buku kas atau jendela pembayaran booking. Bila booking hanya punya satu pembayaran DP, DP booking ikut tersinkron.
+- **Salin jadwal kebersihan dan extra bed (WA)** (tab Kalender): membuat pesan WhatsApp berisi jadwal siap sebelum check-in, jumlah extra bed (kapasitas ranjang normal 7 orang), dan jadwal bersih setelah check-out untuk booking diterima mendatang.
 
 ## Panel admin
 
@@ -135,3 +142,8 @@ Admin → Pengaturan → **Cadangan data**:
 ## Backup (manual lewat server)
 
 Seluruh data ada di `/data/guesthouse.db`. Gunakan fitur backup volume Coolify, atau salin file tersebut (beserta `guesthouse.db-wal` bila ada) secara berkala.
+
+## Istilah PJ dan DP di pesan WhatsApp
+
+- Istilah "pemasar" di seluruh tampilan, pesan WA, dan dokumen ini diganti menjadi **PJ (penanggung jawab)**. Hanya istilahnya yang berubah: nama tabel, kolom, alamat API (`/marketers`), dan data lama tetap sama.
+- Pesan konfirmasi ke customer/PJ kini memuat **DP yang sudah diterima** dan **sisa pembayaran** (atau "lunas"). Pesan pembatalan/penolakan memuat DP yang sudah diterima sebelum pengembalian, lalu jumlah pengembalian bila ada.
